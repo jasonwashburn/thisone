@@ -3,13 +3,6 @@ run:
   timeout: 2m
 
 linters:
-  disable-all: true
-  enable:
-    - govet
-    - staticcheck
-    - ineffassign
-    - errcheck
-    - unused
   settings:
     staticcheck:
       checks:
