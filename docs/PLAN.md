@@ -83,9 +83,9 @@ This document outlines the concrete steps to deliver the minimum viable product 
 
 ### 5.1 Makefile / Task Runner
 - Add `Makefile` targets:
-  - `make run` (runs server with default config).
-  - `make test` (runs `go test ./...`).
-  - `make fmt`/`make lint` (runs `go fmt` and `go vet`).
+  - `make run` (runs server with default config). **(DONE)**
+  - `make test` (runs `go test ./...`). **(DONE)**
+  - `make fmt`/`make lint` (runs `go fmt` and `go vet`). **(DONE)**
 
 ### 5.2 Linting & Formatting
 - Enforce `go fmt` before commits.
