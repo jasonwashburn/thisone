@@ -40,6 +40,10 @@ type configSnapshot struct {
 	SmartRewindMaxPresses      int     `json:"smartRewindMaxPresses"`
 }
 
+type resultRecorder interface {
+	RecordResult(*service.Result)
+}
+
 // NewRouter constructs a Router.
 func NewRouter(svc restartService, requestTimeout time.Duration, cfg config.Config) *Router {
 	return &Router{service: svc, requestTimeout: requestTimeout, config: cfg}
@@ -82,9 +86,17 @@ func (r *Router) handleThisOne(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{
+	if recorder, ok := w.(resultRecorder); ok {
+		recorder.RecordResult(result)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
 		"status":   "ok",
 		"duration": result.Duration.String(),
+		"media": map[string]any{
+			"position": result.MediaPosition.String(),
+			"plugin":   result.MediaPluginName,
+		},
 	})
 }
 
