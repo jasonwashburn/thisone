@@ -11,7 +11,10 @@ import (
 	"time"
 
 	"github.com/jasonwashburn/thisone/internal/config"
+	"github.com/jasonwashburn/thisone/internal/httpapi"
 	"github.com/jasonwashburn/thisone/internal/logging"
+	"github.com/jasonwashburn/thisone/internal/roku"
+	"github.com/jasonwashburn/thisone/internal/service"
 )
 
 func main() {
@@ -22,11 +25,25 @@ func main() {
 
 	logger := logging.NewLogger()
 
+	rokuClient, err := roku.NewClient(roku.ClientConfig{
+		BaseURL:     cfg.RokuBaseURL,
+		HTTPTimeout: cfg.RokuHTTPTimeout,
+		KeyDelay:    cfg.KeypressDelay,
+	})
+	if err != nil {
+		log.Fatalf("failed to create roku client: %v", err)
+	}
+
+	svc := service.New(rokuClient)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
+
+	router := httpapi.NewRouter(svc)
+	router.Register(mux)
 
 	wrappedHandler := loggingMiddleware(logger, mux)
 
