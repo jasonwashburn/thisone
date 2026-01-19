@@ -1,3 +1,4 @@
+// Package config loads and normalizes runtime settings for the service.
 package config
 
 import (
