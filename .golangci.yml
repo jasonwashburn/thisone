@@ -1,0 +1,15 @@
+version: "2"
+run:
+  timeout: 2m
+
+linters:
+  disable-all: true
+  enable:
+    - govet
+    - staticcheck
+    - ineffassign
+    - errcheck
+    - unused
+
+issues:
+  exclude-use-default: false

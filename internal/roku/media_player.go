@@ -50,7 +50,7 @@ type FormatInfo struct {
 }
 
 // MediaPlayer queries the Roku for current playback details.
-func (c *Client) MediaPlayer(ctx context.Context) (*MediaPlayerStatus, error) {
+func (c *Client) MediaPlayer(ctx context.Context) (_ *MediaPlayerStatus, err error) {
 	rel := &url.URL{Path: "query/media-player"}
 	endpoint := c.baseURL.ResolveReference(rel)
 
@@ -63,7 +63,15 @@ func (c *Client) MediaPlayer(ctx context.Context) (*MediaPlayerStatus, error) {
 	if err != nil {
 		return nil, fmt.Errorf("request media player: %w", err)
 	}
-	defer resp.Body.Close()
+
+	defer func() {
+		if resp == nil || resp.Body == nil {
+			return
+		}
+		if cerr := resp.Body.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close response body: %w", cerr)
+		}
+	}()
 
 	switch resp.StatusCode {
 	case http.StatusOK:

@@ -87,9 +87,9 @@ This document outlines the concrete steps to deliver the minimum viable product 
   - `make test` (runs `go test ./...`). **(DONE)**
   - `make fmt`/`make lint` (runs `go fmt` and `go vet`). **(DONE)**
 
-### 5.2 Linting & Formatting **(In Progress)**
-- Enforce `go fmt` before commits. *(manual practice; automation/CI still pending)*
-- Run `go vet ./...` as part of CI later; optional `golangci-lint` future addition.
+### 5.2 Linting & Formatting **(DONE)**
+- Enforce `go fmt` before commits.
+- Run `go vet ./...` as part of CI later; optional `golangci-lint` future addition. *(Local Makefile lint target now runs `go vet` and `golangci-lint`.)*
 
 ### 5.3 Testing Strategy **(Ongoing)**
 - Maintain high coverage for `internal/roku`, `internal/service`, and handlers.

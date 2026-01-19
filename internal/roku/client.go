@@ -99,7 +99,9 @@ func (c *Client) SendKey(ctx context.Context, key string) error {
 		resp, err := c.httpClient.Do(req)
 		if err == nil {
 			if resp.StatusCode < 400 {
-				resp.Body.Close()
+				if cerr := resp.Body.Close(); cerr != nil {
+					return fmt.Errorf("close response body: %w", cerr)
+				}
 				return nil
 			}
 			err = fmt.Errorf("roku error for key %s: status %d", key, resp.StatusCode)
@@ -107,7 +109,9 @@ func (c *Client) SendKey(ctx context.Context, key string) error {
 
 		lastErr = err
 		if resp != nil {
-			resp.Body.Close()
+			if cerr := resp.Body.Close(); cerr != nil {
+				return fmt.Errorf("close response body: %w", cerr)
+			}
 		}
 
 		if attempt == c.maxRetries {

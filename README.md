@@ -41,7 +41,11 @@ Key environment variables (all can be set in `.env`):
 | `THISONE_SMART_REWIND_MIN_PRESSES` | `5` | Clamp the minimum presses smart mode will send. |
 | `THISONE_SMART_REWIND_MAX_PRESSES` | `220` | Clamp the maximum presses smart mode will send. |
 
-Other Roku retry/backoff settings live in `.env.example` as well.
+Other Roku retry/backoff settings live in `.env.example` as well. Developer helpers:
+
+- `make run` – run the server (source `.env` first or export env vars).
+- `make test` / `make fmt` – standard Go test/format cycles.
+- `make lint` – runs `go vet ./...` and `golangci-lint run` (install golangci-lint locally beforehand).
 
 ## Manual sequence helper
 Use `scripts/test-roku-sequence.sh` to experiment with left-press rewinds outside the Go server (pass `--delay 0.1` to match the default 100ms spacing):
