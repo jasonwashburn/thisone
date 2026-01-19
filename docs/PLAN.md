@@ -4,17 +4,17 @@ This document outlines the concrete steps to deliver the minimum viable product 
 
 ## 1. Project Foundations
 
-### 1.1 Repository Hygiene
+### 1.1 Repository Hygiene **(DONE)**
 - Add `.gitignore` suitable for Go projects (binaries, coverage files, etc.).
 - Provide a minimal `README.md` describing the project mission.
 - Include license if required (optional for MVP).
 
-### 1.2 Application Skeleton
+### 1.2 Application Skeleton **(DONE)**
 - Scaffold `cmd/thisone-server/main.go` as the entrypoint.
 - Wire configuration loading and HTTP server bootstrap.
 - Ensure graceful shutdown handling via `context` and `os/signal`.
 
-### 1.3 Configuration Layer
+### 1.3 Configuration Layer **(DONE)**
 - Create `internal/config` package that loads:
   - Roku device static IP and optional port.
   - HTTP server bind address.
@@ -22,60 +22,60 @@ This document outlines the concrete steps to deliver the minimum viable product 
 - Support environment variables and sane defaults.
 - Validate configuration and surface clear errors.
 
-### 1.4 Logging Utilities
-- Wrap Go's `log/slog` or standard `log` with request-scoped helpers.
+### 1.4 Logging Utilities **(Partial)**
+- Wrap Go's `log/slog` or standard `log` with request-scoped helpers. *(basic structured logger in place; correlation IDs still pending)*
 - Ensure logs include timestamps and correlation IDs when available.
 
 ## 2. Roku Control Layer
 
-### 2.1 Roku Client Package
+### 2.1 Roku Client Package **(DONE)**
 - Implement `internal/roku` with:
   - `Client` struct holding HTTP client and base URL.
   - Methods `SendKey(ctx, key string)` and `SendSequence(ctx, []Key)`.
   - Command constants for Roku ECP (e.g., `Home`, `Play`, `Rewind`).
 - Support configurable HTTP timeouts and retry/backoff for transient failures.
 
-### 2.2 Restart Sequence
+### 2.2 Restart Sequence **(DONE)**
 - Provide `RestartYouTube(ctx context.Context)` that executes the key sequence to restart the current video (e.g., `Home`, `Select`, `Home`, etc.).
 - Make the sequence configurable via slice for future experimentation.
 
-### 2.3 Testing
+### 2.3 Testing **(DONE)**
 - Unit tests using `httptest.Server` to simulate Roku responses.
 - Table-driven tests covering success, timeouts, retries, and error propagation.
 
 ## 3. Service Layer
 
-### 3.1 Orchestration Package
+### 3.1 Orchestration Package **(DONE)**
 - Create `internal/service` exposing a `Service` struct with dependency-injected Roku client.
 - Public method `RestartCurrent(ctx context.Context) (*Result, error)` that:
   - Records start/end timestamps.
   - Calls `roku.Client.RestartYouTube`.
   - Produces structured result with duration and Roku response metadata.
 
-### 3.2 Error Handling
+### 3.2 Error Handling **(DONE)**
 - Wrap errors with context using `%w`.
 - Distinguish between user-facing errors (e.g., Roku unreachable) and internal failures (config, coding errors).
 
-### 3.3 Testing
+### 3.3 Testing **(DONE)**
 - Define a mock interface for Roku client to unit test service logic.
 - Cover timeout propagation, retries, and result struct formatting.
 
 ## 4. HTTP API Layer
 
-### 4.1 Handler Package
+### 4.1 Handler Package **(DONE)**
 - Implement `internal/httpapi` (or `internal/server`) with:
   - Router setup using standard `net/http` and `http.ServeMux` (swap later if needed).
   - Middleware for request logging, panic recovery, and optional LAN origin check.
   - Health endpoint `GET /healthz` returning simple status.
 
-### 4.2 "This One" Endpoint
+### 4.2 "This One" Endpoint **(DONE)**
 - `POST /api/v1/thisone` handler responsibilities:
   - Parse context timeout (default few seconds).
   - Invoke service `RestartCurrent`.
   - Return JSON response containing status, duration, and message.
   - Use appropriate HTTP status codes (200 success, 502 for Roku failure, 500 for server errors).
 
-### 4.3 Testing
+### 4.3 Testing **(DONE)**
 - Use `httptest.NewServer` and dependency injection to test handlers without real Roku.
 - Cover success path, service errors, invalid methods, and panic handling.
 
@@ -87,11 +87,11 @@ This document outlines the concrete steps to deliver the minimum viable product 
   - `make test` (runs `go test ./...`). **(DONE)**
   - `make fmt`/`make lint` (runs `go fmt` and `go vet`). **(DONE)**
 
-### 5.2 Linting & Formatting
-- Enforce `go fmt` before commits.
+### 5.2 Linting & Formatting **(In Progress)**
+- Enforce `go fmt` before commits. *(manual practice; automation/CI still pending)*
 - Run `go vet ./...` as part of CI later; optional `golangci-lint` future addition.
 
-### 5.3 Testing Strategy
+### 5.3 Testing Strategy **(Ongoing)**
 - Maintain high coverage for `internal/roku`, `internal/service`, and handlers.
 - Use table-driven tests and mocks; avoid direct network calls.
 
