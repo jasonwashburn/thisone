@@ -74,3 +74,17 @@ func TestHandleThisOneServiceError(t *testing.T) {
 		t.Fatalf("expected 502, got %d", rr.Code)
 	}
 }
+
+func TestHandleThisOneRokuUnavailable(t *testing.T) {
+	svc := &fakeService{err: service.ErrRokuUnavailable}
+	router := NewRouter(svc, time.Second)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/thisone", nil)
+	rr := httptest.NewRecorder()
+
+	router.handleThisOne(rr, req)
+
+	if rr.Code != http.StatusBadGateway {
+		t.Fatalf("expected 502 for Roku unavailable, got %d", rr.Code)
+	}
+}

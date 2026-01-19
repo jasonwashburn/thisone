@@ -14,6 +14,7 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("THISONE_SHUTDOWN_TIMEOUT", "")
 	t.Setenv("THISONE_ROKU_MAX_RETRIES", "")
 	t.Setenv("THISONE_ROKU_RETRY_DELAY", "")
+	t.Setenv("THISONE_ROKU_BACKOFF_FACTOR", "")
 
 	cfg, err := Load()
 	if err != nil {
@@ -44,6 +45,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.RokuRetryDelay != 200*time.Millisecond {
 		t.Fatalf("unexpected RokuRetryDelay: %s", cfg.RokuRetryDelay)
 	}
+	if cfg.RokuBackoffFactor != 1.5 {
+		t.Fatalf("unexpected RokuBackoffFactor: %v", cfg.RokuBackoffFactor)
+	}
 }
 
 func TestLoadOverrides(t *testing.T) {
@@ -55,6 +59,7 @@ func TestLoadOverrides(t *testing.T) {
 	t.Setenv("THISONE_SHUTDOWN_TIMEOUT", "8s")
 	t.Setenv("THISONE_ROKU_MAX_RETRIES", "5")
 	t.Setenv("THISONE_ROKU_RETRY_DELAY", "500ms")
+	t.Setenv("THISONE_ROKU_BACKOFF_FACTOR", "2.0")
 
 	cfg, err := Load()
 	if err != nil {
@@ -85,6 +90,9 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.RokuRetryDelay != 500*time.Millisecond {
 		t.Errorf("RokuRetryDelay = %s", cfg.RokuRetryDelay)
 	}
+	if cfg.RokuBackoffFactor != 2.0 {
+		t.Errorf("RokuBackoffFactor = %v", cfg.RokuBackoffFactor)
+	}
 }
 
 func TestLoadInvalidDurationFallsBack(t *testing.T) {
@@ -92,6 +100,7 @@ func TestLoadInvalidDurationFallsBack(t *testing.T) {
 	t.Setenv("THISONE_ROKU_BASE_URL", "")
 	t.Setenv("THISONE_ROKU_MAX_RETRIES", "invalid")
 	t.Setenv("THISONE_ROKU_RETRY_DELAY", "invalid")
+	t.Setenv("THISONE_ROKU_BACKOFF_FACTOR", "invalid")
 
 	cfg, err := Load()
 	if err != nil {
@@ -106,6 +115,9 @@ func TestLoadInvalidDurationFallsBack(t *testing.T) {
 	}
 	if cfg.RokuRetryDelay != 200*time.Millisecond {
 		t.Fatalf("expected fallback retry delay, got %s", cfg.RokuRetryDelay)
+	}
+	if cfg.RokuBackoffFactor != 1.5 {
+		t.Fatalf("expected fallback backoff factor, got %v", cfg.RokuBackoffFactor)
 	}
 }
 

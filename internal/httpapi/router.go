@@ -51,6 +51,8 @@ func (r *Router) handleThisOne(w http.ResponseWriter, req *http.Request) {
 		status := http.StatusBadGateway
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			status = http.StatusGatewayTimeout
+		} else if errors.Is(err, service.ErrRokuUnavailable) {
+			status = http.StatusBadGateway
 		}
 		writeJSON(w, status, map[string]string{
 			"status":  "error",

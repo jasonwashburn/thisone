@@ -26,11 +26,12 @@ func main() {
 	logger := logging.NewLogger()
 
 	rokuClient, err := roku.NewClient(roku.ClientConfig{
-		BaseURL:     cfg.RokuBaseURL,
-		HTTPTimeout: cfg.RokuHTTPTimeout,
-		KeyDelay:    cfg.KeypressDelay,
-		MaxRetries:  cfg.RokuMaxRetries,
-		RetryDelay:  cfg.RokuRetryDelay,
+		BaseURL:       cfg.RokuBaseURL,
+		HTTPTimeout:   cfg.RokuHTTPTimeout,
+		KeyDelay:      cfg.KeypressDelay,
+		MaxRetries:    cfg.RokuMaxRetries,
+		RetryDelay:    cfg.RokuRetryDelay,
+		BackoffFactor: cfg.RokuBackoffFactor,
 	})
 	if err != nil {
 		log.Fatalf("failed to create roku client: %v", err)

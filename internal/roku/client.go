@@ -10,20 +10,22 @@ import (
 
 // Client interacts with the Roku External Control Protocol (ECP).
 type Client struct {
-	baseURL    *url.URL
-	httpClient *http.Client
-	keyDelay   time.Duration
-	maxRetries int
-	retryDelay time.Duration
+	baseURL       *url.URL
+	httpClient    *http.Client
+	keyDelay      time.Duration
+	maxRetries    int
+	retryDelay    time.Duration
+	backoffFactor float64
 }
 
 // ClientConfig holds settings for the Roku client.
 type ClientConfig struct {
-	BaseURL     string
-	HTTPTimeout time.Duration
-	KeyDelay    time.Duration
-	MaxRetries  int
-	RetryDelay  time.Duration
+	BaseURL       string
+	HTTPTimeout   time.Duration
+	KeyDelay      time.Duration
+	MaxRetries    int
+	RetryDelay    time.Duration
+	BackoffFactor float64
 }
 
 // NewClient constructs a Roku client.
@@ -57,14 +59,20 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		retryDelay = 200 * time.Millisecond
 	}
 
+	backoffFactor := cfg.BackoffFactor
+	if backoffFactor <= 1 {
+		backoffFactor = 1.5
+	}
+
 	return &Client{
 		baseURL: parsed,
 		httpClient: &http.Client{
 			Timeout: timeout,
 		},
-		keyDelay:   delay,
-		maxRetries: maxRetries,
-		retryDelay: retryDelay,
+		keyDelay:      delay,
+		maxRetries:    maxRetries,
+		retryDelay:    retryDelay,
+		backoffFactor: backoffFactor,
 	}, nil
 }
 
@@ -109,11 +117,11 @@ func (c *Client) SendKey(ctx context.Context, key string) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(c.retryDelay):
+		case <-time.After(exponentialBackoff(c.retryDelay, c.backoffFactor, attempt)):
 		}
 	}
 
-	return fmt.Errorf("send key %s: %w", key, lastErr)
+	return fmt.Errorf("%w: send key %s: %v", ErrUnavailable, key, lastErr)
 }
 
 // SendSequence sends keys in order with delays between them.
