@@ -1,3 +1,4 @@
+// Package service coordinates Roku restart strategies for higher-level APIs.
 package service
 
 import (
@@ -134,12 +135,8 @@ func (s *Service) calculateSmartPresses(positionMillis int64) int {
 	}
 
 	presses := int(math.Ceil(seconds / perPress))
-	if presses < s.strategy.SmartRewindMinPresses {
-		presses = s.strategy.SmartRewindMinPresses
-	}
-	if presses > s.strategy.SmartRewindMaxPresses {
-		presses = s.strategy.SmartRewindMaxPresses
-	}
+	presses = int(math.Max(float64(presses), float64(s.strategy.SmartRewindMinPresses)))
+	presses = int(math.Min(float64(presses), float64(s.strategy.SmartRewindMaxPresses)))
 
 	return presses
 }

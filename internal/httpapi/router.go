@@ -1,3 +1,4 @@
+// Package httpapi wires HTTP handlers for the This One API.
 package httpapi
 
 import (
@@ -96,7 +97,7 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"status": "ok",
 		"config": r.snapshotConfig(),
 	})
