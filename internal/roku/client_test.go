@@ -67,24 +67,38 @@ func TestSendSequenceStopsOnError(t *testing.T) {
 	}
 }
 
-func TestRestartYouTubeUsesSequence(t *testing.T) {
-	received := []string{}
+func TestMediaPlayerParsesResponse(t *testing.T) {
+	reply := `<?xml version="1.0" encoding="UTF-8" ?>
+<player state="play" error="false">
+	<plugin id="837" name="YouTube" bandwidth="5000000 bps" />
+	<format audio="aac" video="vp9" captions="none" drm="none" />
+	<position>213302 ms</position>
+	<duration>900000 ms</duration>
+</player>`
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		received = append(received, r.URL.Path)
+		if r.URL.Path != "/query/media-player" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
 		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(reply))
 	}))
 	defer server.Close()
 
-	client, err := NewClient(ClientConfig{BaseURL: server.URL, KeyDelay: 1 * time.Millisecond})
+	client, err := NewClient(ClientConfig{BaseURL: server.URL})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
 
-	if err := client.RestartYouTube(context.Background()); err != nil {
-		t.Fatalf("RestartYouTube() error = %v", err)
+	status, err := client.MediaPlayer(context.Background())
+	if err != nil {
+		t.Fatalf("MediaPlayer() error = %v", err)
 	}
 
-	if len(received) != len(DefaultRestartSequence) {
-		t.Fatalf("expected %d calls, got %d", len(DefaultRestartSequence), len(received))
+	if status.Plugin.Name != "YouTube" {
+		t.Fatalf("expected YouTube plugin, got %s", status.Plugin.Name)
+	}
+	if status.PositionMillis != 213302 {
+		t.Fatalf("expected position 213302, got %d", status.PositionMillis)
 	}
 }

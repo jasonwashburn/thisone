@@ -37,7 +37,13 @@ func main() {
 		log.Fatalf("failed to create roku client: %v", err)
 	}
 
-	svc := service.New(rokuClient)
+	svc := service.New(rokuClient, service.StrategyConfig{
+		LeftPressCount:             cfg.LeftPressCount,
+		SmartRewindEnabled:         cfg.SmartRewindEnabled,
+		SmartRewindSecondsPerPress: cfg.SmartRewindSecondsPerPress,
+		SmartRewindMinPresses:      cfg.SmartRewindMinPresses,
+		SmartRewindMaxPresses:      cfg.SmartRewindMaxPresses,
+	})
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {

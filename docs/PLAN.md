@@ -101,6 +101,8 @@ This document outlines the concrete steps to deliver the minimum viable product 
 - Update `README.md` with setup instructions, config options, and curl examples.
 - Expand `AGENTS.md` when new workflows or constraints emerge (e.g., CLI client specifics).
 - Document Roku-specific quirks (required delays between key presses, etc.) once confirmed.
+- Provide manual test helper notes (e.g., `scripts/test-roku-sequence.sh --count 160 --delay 0.05`).
+- Capture findings from `/query/media-player` (YouTube returns plugin and position) and track smart rewind strategy defaults.
 
 ### 6.2 Future Enhancements
 - Web button client and CLI helper calling the same API endpoint.
