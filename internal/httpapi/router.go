@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jasonwashburn/thisone/internal/config"
 	"github.com/jasonwashburn/thisone/internal/service"
 )
 
@@ -18,16 +19,35 @@ type restartService interface {
 type Router struct {
 	service        restartService
 	requestTimeout time.Duration
+	config         config.Config
+}
+
+type configSnapshot struct {
+	RokuBaseURL                string  `json:"rokuBaseURL"`
+	ServerAddress              string  `json:"serverAddress"`
+	RequestTimeout             string  `json:"requestTimeout"`
+	RokuHTTPTimeout            string  `json:"rokuHTTPTimeout"`
+	KeypressDelay              string  `json:"keypressDelay"`
+	ShutdownTimeout            string  `json:"shutdownTimeout"`
+	RokuMaxRetries             int     `json:"rokuMaxRetries"`
+	RokuRetryDelay             string  `json:"rokuRetryDelay"`
+	RokuBackoffFactor          float64 `json:"rokuBackoffFactor"`
+	LeftPressCount             int     `json:"leftPressCount"`
+	SmartRewindEnabled         bool    `json:"smartRewindEnabled"`
+	SmartRewindSecondsPerPress float64 `json:"smartRewindSecondsPerPress"`
+	SmartRewindMinPresses      int     `json:"smartRewindMinPresses"`
+	SmartRewindMaxPresses      int     `json:"smartRewindMaxPresses"`
 }
 
 // NewRouter constructs a Router.
-func NewRouter(svc restartService, requestTimeout time.Duration) *Router {
-	return &Router{service: svc, requestTimeout: requestTimeout}
+func NewRouter(svc restartService, requestTimeout time.Duration, cfg config.Config) *Router {
+	return &Router{service: svc, requestTimeout: requestTimeout, config: cfg}
 }
 
 // Register registers handlers on the provided ServeMux.
 func (r *Router) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/thisone", r.handleThisOne)
+	mux.HandleFunc("/api/v1/config", r.handleConfig)
 }
 
 func (r *Router) handleThisOne(w http.ResponseWriter, req *http.Request) {
@@ -65,6 +85,40 @@ func (r *Router) handleThisOne(w http.ResponseWriter, req *http.Request) {
 		"status":   "ok",
 		"duration": result.Duration.String(),
 	})
+}
+
+func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+			"status":  "error",
+			"message": "method not allowed",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"status": "ok",
+		"config": r.snapshotConfig(),
+	})
+}
+
+func (r *Router) snapshotConfig() configSnapshot {
+	return configSnapshot{
+		RokuBaseURL:                r.config.RokuBaseURL,
+		ServerAddress:              r.config.ServerAddress,
+		RequestTimeout:             r.config.RequestTimeout.String(),
+		RokuHTTPTimeout:            r.config.RokuHTTPTimeout.String(),
+		KeypressDelay:              r.config.KeypressDelay.String(),
+		ShutdownTimeout:            r.config.ShutdownTimeout.String(),
+		RokuMaxRetries:             r.config.RokuMaxRetries,
+		RokuRetryDelay:             r.config.RokuRetryDelay.String(),
+		RokuBackoffFactor:          r.config.RokuBackoffFactor,
+		LeftPressCount:             r.config.LeftPressCount,
+		SmartRewindEnabled:         r.config.SmartRewindEnabled,
+		SmartRewindSecondsPerPress: r.config.SmartRewindSecondsPerPress,
+		SmartRewindMinPresses:      r.config.SmartRewindMinPresses,
+		SmartRewindMaxPresses:      r.config.SmartRewindMaxPresses,
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload interface{}) {

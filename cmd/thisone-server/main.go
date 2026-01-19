@@ -24,6 +24,7 @@ func main() {
 	}
 
 	logger := logging.NewLogger()
+	logger.Info("configuration loaded", "config", cfg)
 
 	rokuClient, err := roku.NewClient(roku.ClientConfig{
 		BaseURL:       cfg.RokuBaseURL,
@@ -51,7 +52,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	router := httpapi.NewRouter(svc, cfg.RequestTimeout)
+	router := httpapi.NewRouter(svc, cfg.RequestTimeout, cfg)
 	router.Register(mux)
 
 	wrappedHandler := loggingMiddleware(logger, mux)
