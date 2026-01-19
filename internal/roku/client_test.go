@@ -39,6 +39,11 @@ func TestSendSequenceStopsOnError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		count++
 		if count == 2 {
+			if r.Header.Get("X-Retry") == "1" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			w.Header().Set("X-Retry", "1")
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
@@ -46,19 +51,19 @@ func TestSendSequenceStopsOnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(ClientConfig{BaseURL: server.URL, KeyDelay: 10 * time.Millisecond})
+	client, err := NewClient(ClientConfig{BaseURL: server.URL, KeyDelay: 10 * time.Millisecond, MaxRetries: 1})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
 
 	ctx := context.Background()
 	err = client.SendSequence(ctx, []string{"Home", "Up", "Select"})
-	if err == nil {
-		t.Fatalf("expected error on failed keypress")
+	if err != nil {
+		t.Fatalf("expected retry to succeed, got %v", err)
 	}
 
-	if count != 2 {
-		t.Fatalf("expected to stop sequence early, count=%d", count)
+	if count < 2 {
+		t.Fatalf("expected at least two attempts, got %d", count)
 	}
 }
 

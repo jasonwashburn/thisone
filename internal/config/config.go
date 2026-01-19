@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -13,6 +14,8 @@ type Config struct {
 	RokuHTTPTimeout time.Duration
 	KeypressDelay   time.Duration
 	ShutdownTimeout time.Duration
+	RokuMaxRetries  int
+	RokuRetryDelay  time.Duration
 }
 
 // Load reads configuration from environment variables with defaults.
@@ -24,6 +27,8 @@ func Load() (Config, error) {
 		RokuHTTPTimeout: durationEnv("THISONE_ROKU_HTTP_TIMEOUT", 2*time.Second),
 		KeypressDelay:   durationEnv("THISONE_KEYPRESS_DELAY", 250*time.Millisecond),
 		ShutdownTimeout: durationEnv("THISONE_SHUTDOWN_TIMEOUT", 5*time.Second),
+		RokuMaxRetries:  intEnv("THISONE_ROKU_MAX_RETRIES", 2),
+		RokuRetryDelay:  durationEnv("THISONE_ROKU_RETRY_DELAY", 200*time.Millisecond),
 	}
 
 	if cfg.RokuBaseURL == "" {
@@ -43,6 +48,15 @@ func getenvDefault(key, def string) string {
 func durationEnv(key string, def time.Duration) time.Duration {
 	if value := os.Getenv(key); value != "" {
 		if parsed, err := time.ParseDuration(value); err == nil {
+			return parsed
+		}
+	}
+	return def
+}
+
+func intEnv(key string, def int) int {
+	if value := os.Getenv(key); value != "" {
+		if parsed, err := strconv.Atoi(value); err == nil {
 			return parsed
 		}
 	}

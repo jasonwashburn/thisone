@@ -13,6 +13,8 @@ type Client struct {
 	baseURL    *url.URL
 	httpClient *http.Client
 	keyDelay   time.Duration
+	maxRetries int
+	retryDelay time.Duration
 }
 
 // ClientConfig holds settings for the Roku client.
@@ -20,6 +22,8 @@ type ClientConfig struct {
 	BaseURL     string
 	HTTPTimeout time.Duration
 	KeyDelay    time.Duration
+	MaxRetries  int
+	RetryDelay  time.Duration
 }
 
 // NewClient constructs a Roku client.
@@ -43,12 +47,24 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		delay = 250 * time.Millisecond
 	}
 
+	maxRetries := cfg.MaxRetries
+	if maxRetries < 0 {
+		maxRetries = 0
+	}
+
+	retryDelay := cfg.RetryDelay
+	if retryDelay <= 0 {
+		retryDelay = 200 * time.Millisecond
+	}
+
 	return &Client{
 		baseURL: parsed,
 		httpClient: &http.Client{
 			Timeout: timeout,
 		},
-		keyDelay: delay,
+		keyDelay:   delay,
+		maxRetries: maxRetries,
+		retryDelay: retryDelay,
 	}, nil
 }
 
@@ -61,22 +77,43 @@ func (c *Client) SendKey(ctx context.Context, key string) error {
 	rel := &url.URL{Path: fmt.Sprintf("keypress/%s", key)}
 	endpoint := c.baseURL.ResolveReference(rel)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), http.NoBody)
-	if err != nil {
-		return fmt.Errorf("create request: %w", err)
+	reqFactory := func() (*http.Request, error) {
+		return http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), http.NoBody)
 	}
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("send key %s: %w", key, err)
-	}
-	defer resp.Body.Close()
+	var lastErr error
+	for attempt := 0; attempt <= c.maxRetries; attempt++ {
+		req, err := reqFactory()
+		if err != nil {
+			return fmt.Errorf("create request: %w", err)
+		}
 
-	if resp.StatusCode >= 400 {
-		return fmt.Errorf("roku error for key %s: status %d", key, resp.StatusCode)
+		resp, err := c.httpClient.Do(req)
+		if err == nil {
+			if resp.StatusCode < 400 {
+				resp.Body.Close()
+				return nil
+			}
+			err = fmt.Errorf("roku error for key %s: status %d", key, resp.StatusCode)
+		}
+
+		lastErr = err
+		if resp != nil {
+			resp.Body.Close()
+		}
+
+		if attempt == c.maxRetries {
+			break
+		}
+
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(c.retryDelay):
+		}
 	}
 
-	return nil
+	return fmt.Errorf("send key %s: %w", key, lastErr)
 }
 
 // SendSequence sends keys in order with delays between them.

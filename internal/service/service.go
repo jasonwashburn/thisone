@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
+
+// ErrRokuUnavailable signals the Roku device could not be reached.
+var ErrRokuUnavailable = errors.New("roku unavailable")
 
 // RokuClient abstracts Roku interactions for testability.
 type RokuClient interface {

@@ -29,6 +29,8 @@ func main() {
 		BaseURL:     cfg.RokuBaseURL,
 		HTTPTimeout: cfg.RokuHTTPTimeout,
 		KeyDelay:    cfg.KeypressDelay,
+		MaxRetries:  cfg.RokuMaxRetries,
+		RetryDelay:  cfg.RokuRetryDelay,
 	})
 	if err != nil {
 		log.Fatalf("failed to create roku client: %v", err)
@@ -42,7 +44,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	router := httpapi.NewRouter(svc)
+	router := httpapi.NewRouter(svc, cfg.RequestTimeout)
 	router.Register(mux)
 
 	wrappedHandler := loggingMiddleware(logger, mux)
@@ -50,8 +52,8 @@ func main() {
 	srv := &http.Server{
 		Addr:         cfg.ServerAddress,
 		Handler:      wrappedHandler,
-		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 5 * time.Second,
+		ReadTimeout:  cfg.RequestTimeout + time.Second,
+		WriteTimeout: cfg.RequestTimeout + time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 

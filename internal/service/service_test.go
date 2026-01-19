@@ -11,7 +11,10 @@ type fakeRoku struct {
 }
 
 func (f *fakeRoku) RestartYouTube(ctx context.Context) error {
-	return f.err
+	if f.err != nil {
+		return f.err
+	}
+	return nil
 }
 
 func TestRestartCurrentSuccess(t *testing.T) {

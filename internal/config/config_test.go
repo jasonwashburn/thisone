@@ -12,6 +12,8 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("THISONE_ROKU_HTTP_TIMEOUT", "")
 	t.Setenv("THISONE_KEYPRESS_DELAY", "")
 	t.Setenv("THISONE_SHUTDOWN_TIMEOUT", "")
+	t.Setenv("THISONE_ROKU_MAX_RETRIES", "")
+	t.Setenv("THISONE_ROKU_RETRY_DELAY", "")
 
 	cfg, err := Load()
 	if err != nil {
@@ -36,6 +38,12 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.ShutdownTimeout != 5*time.Second {
 		t.Fatalf("unexpected ShutdownTimeout: %s", cfg.ShutdownTimeout)
 	}
+	if cfg.RokuMaxRetries != 2 {
+		t.Fatalf("unexpected RokuMaxRetries: %d", cfg.RokuMaxRetries)
+	}
+	if cfg.RokuRetryDelay != 200*time.Millisecond {
+		t.Fatalf("unexpected RokuRetryDelay: %s", cfg.RokuRetryDelay)
+	}
 }
 
 func TestLoadOverrides(t *testing.T) {
@@ -45,6 +53,8 @@ func TestLoadOverrides(t *testing.T) {
 	t.Setenv("THISONE_ROKU_HTTP_TIMEOUT", "4s")
 	t.Setenv("THISONE_KEYPRESS_DELAY", "100ms")
 	t.Setenv("THISONE_SHUTDOWN_TIMEOUT", "8s")
+	t.Setenv("THISONE_ROKU_MAX_RETRIES", "5")
+	t.Setenv("THISONE_ROKU_RETRY_DELAY", "500ms")
 
 	cfg, err := Load()
 	if err != nil {
@@ -69,12 +79,19 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.ShutdownTimeout != 8*time.Second {
 		t.Errorf("ShutdownTimeout = %s", cfg.ShutdownTimeout)
 	}
+	if cfg.RokuMaxRetries != 5 {
+		t.Errorf("RokuMaxRetries = %d", cfg.RokuMaxRetries)
+	}
+	if cfg.RokuRetryDelay != 500*time.Millisecond {
+		t.Errorf("RokuRetryDelay = %s", cfg.RokuRetryDelay)
+	}
 }
 
 func TestLoadInvalidDurationFallsBack(t *testing.T) {
 	t.Setenv("THISONE_ROKU_HTTP_TIMEOUT", "invalid")
-	// ensure base URL env removed to use default
 	t.Setenv("THISONE_ROKU_BASE_URL", "")
+	t.Setenv("THISONE_ROKU_MAX_RETRIES", "invalid")
+	t.Setenv("THISONE_ROKU_RETRY_DELAY", "invalid")
 
 	cfg, err := Load()
 	if err != nil {
@@ -83,6 +100,12 @@ func TestLoadInvalidDurationFallsBack(t *testing.T) {
 
 	if cfg.RokuHTTPTimeout != 2*time.Second {
 		t.Fatalf("expected fallback timeout, got %s", cfg.RokuHTTPTimeout)
+	}
+	if cfg.RokuMaxRetries != 2 {
+		t.Fatalf("expected fallback retries, got %d", cfg.RokuMaxRetries)
+	}
+	if cfg.RokuRetryDelay != 200*time.Millisecond {
+		t.Fatalf("expected fallback retry delay, got %s", cfg.RokuRetryDelay)
 	}
 }
 

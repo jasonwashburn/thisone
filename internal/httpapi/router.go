@@ -1,20 +1,28 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"time"
 
 	"github.com/jasonwashburn/thisone/internal/service"
 )
 
+type restartService interface {
+	RestartCurrent(ctx context.Context) (*service.Result, error)
+}
+
 // Router wires HTTP handlers for the API.
 type Router struct {
-	service *service.Service
+	service        restartService
+	requestTimeout time.Duration
 }
 
 // NewRouter constructs a Router.
-func NewRouter(svc *service.Service) *Router {
-	return &Router{service: svc}
+func NewRouter(svc restartService, requestTimeout time.Duration) *Router {
+	return &Router{service: svc, requestTimeout: requestTimeout}
 }
 
 // Register registers handlers on the provided ServeMux.
@@ -24,22 +32,41 @@ func (r *Router) Register(mux *http.ServeMux) {
 
 func (r *Router) handleThisOne(w http.ResponseWriter, req *http.Request) {
 	if req.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
+			"status":  "error",
+			"message": "method not allowed",
+		})
 		return
 	}
 
 	ctx := req.Context()
+	var cancel context.CancelFunc
+	if r.requestTimeout > 0 {
+		ctx, cancel = context.WithTimeout(ctx, r.requestTimeout)
+		defer cancel()
+	}
+
 	result, err := r.service.RestartCurrent(ctx)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		status := http.StatusBadGateway
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+			status = http.StatusGatewayTimeout
+		}
+		writeJSON(w, status, map[string]string{
+			"status":  "error",
+			"message": err.Error(),
+		})
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+	writeJSON(w, http.StatusOK, map[string]string{
 		"status":   "ok",
 		"duration": result.Duration.String(),
 	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
 }
