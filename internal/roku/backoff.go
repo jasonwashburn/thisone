@@ -1,3 +1,4 @@
+// Package roku provides helpers for interacting with the Roku External Control Protocol.
 package roku
 
 import "time"

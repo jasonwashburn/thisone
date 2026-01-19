@@ -10,11 +10,7 @@ linters:
     - ineffassign
     - errcheck
     - unused
-
-linters-settings:
-  staticcheck:
-    checks:
-      - "all"
-
-issues:
-  exclude-use-default: false
+  settings:
+    staticcheck:
+      checks:
+        - "all"

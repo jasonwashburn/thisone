@@ -1,3 +1,4 @@
+// Package roku contains helpers for interacting with Roku ECP endpoints.
 package roku
 
 import "errors"
