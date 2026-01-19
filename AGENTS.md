@@ -17,7 +17,7 @@ This document provides essential information for AI coding agents working in thi
 ## Constraints & Roadmap
 - API runs on the home network only; do not expose endpoints or credentials beyond the LAN.
 - Roku device uses a static IP; surface a configuration option rather than discovery logic for now. Prefer direct IP addresses (router hostnames often return 403) and ensure Settings → System → Advanced system settings → Control by mobile apps → Network access → Default is enabled.
-- `/query/media-player` returns plugin metadata and playback position for YouTube on this Roku build; the service can use it to adapt rewind depth.
+- `/query/media-player` returns plugin metadata and playback position for YouTube on this Roku build; the service can use it to adapt rewind depth. Runtime config is logged at startup and exposed at `GET /api/v1/config` to aid debugging.
 - Authentication is deferred because LAN access is considered trusted; document any future changes clearly.
 - First milestone is a Roku control service that can restart the active YouTube video on demand, enabling later web-button and CLI clients to call a single endpoint.
 
